@@ -1,0 +1,7 @@
+{
+  "name": "vr-posing",
+  "private": true,
+  "scripts": { "build": "sh build.sh", "test": "sh test/all.sh" },
+  "dependencies": { "three": "0.180.0" },
+  "devDependencies": { "esbuild": "^0.28.2", "iwer": "^2.10.0" }
+}
