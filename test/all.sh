@@ -7,4 +7,4 @@ run() { for x in "$@"; do
 done; wait; }
 run "tp.cjs edit" "tp.cjs view" "tp.cjs take" "tp.cjs bring"
 run "tp.cjs me" "tq.cjs" "tf.cjs pose" "tf.cjs act" "tf.cjs nohead" "tc.cjs twice"
-run "tc.cjs crash"
+run "tc.cjs crash" "tp.cjs act"

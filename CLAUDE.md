@@ -28,7 +28,7 @@ VR has to live here because claude.ai pages cannot start VR. Quest Link was trie
 
 ## State now
 
-One character (Guo San), all nine of his moves, editable key by key in VR. Checked on an emulated Quest 3. The owner ran the version before the panel on the real headset and it went well; **the panel has not been tried on the real headset yet**.
+One character (Guo San), all nine of his moves, editable key by key in VR, and a plain mannequin for making new actions. Checked on an emulated Quest 3. The owner ran the version before the panel on the real headset and it went well; **the panel has not been tried on the real headset yet**.
 
 **The panel** is the heart of it. The owner's rule: "if in doubt I go to the UI". So every action must be on the panel, whatever button also does it, and anything new goes there first. It mirrors the posing page: load, play and stop, speed (full is the game's own 80%), record, timeline with draggable keys, copy, paste, add, delete, pose tools, undo, views, ghost, mark ready. A picture of both controllers sits beside it and lights up what is pressed; change it (`PARTS` in `src/panel.js`) whenever a button changes.
 
@@ -36,6 +36,7 @@ One character (Guo San), all nine of his moves, editable key by key in VR. Check
 - **Posing with your own body** is how the owner makes keys. A (or **Pose with my body**) starts it: 3 seconds standing straight, then he copies you, turned the same way as you. **Both triggers together** put your upper body and arms into the current key, taken from 60 ms before the squeeze because squeezing shakes the hands. His legs, hips and wrists stay as the key has them; **His legs** on the panel makes them a guess from yours instead. **Snapshot in 3 seconds** needs no buttons. In this mode grips do not drag anything and a single trigger still presses the panel.
 - When the owner says "record me" they mean those snapshots. Recording a whole movement is still there, on the panel only (**Record a movement**); A stops it.
 - Right hand: A pose with your own body, B play or stop, stick previous or next key, press it to undo. Left hand: X save pose, Y small or life size, stick turns the doll, press it to bring the panel.
+- **The playground.** Load, My actions, New action opens an empty action on the mannequin. An action works like a move (keys, snapshots, undo) and also has a name (keyboard on the panel) and a length. **Show on Guo San** / **Show on mannequin** (View row) changes who is standing there, not what is edited. **Put into a move** copies its keys into any hero's move: Guo San's opens at once (undo gives the old one back), the other seven wait as gifts for Send back, because they cannot be seen in VR yet. The move keeps its own timing. An action itself never goes to the posing page or the game: neither knows moves that are not a hero's.
 - Every change to a move saves by itself. A recording can be stopped and scrubbed anywhere, and **Copy this moment** then **Paste pose** puts it in a move.
 - Loading a saved pose puts it into the current key (undo takes it out).
 - **Bring in a move** on the flat page takes the posing page's Copy as text. **Send back** on the panel, or **Copy my moves** on the flat page, copies every edited move; **Import from VR** on the posing page takes it (or a Download all file). It lists what is new, same or replaced before doing anything, keeps the hit area and travel when VR has none, and can put the replaced ones back. Whether the Quest allows copying from inside VR is not known; if not, the panel says to use the flat page.
@@ -48,9 +49,10 @@ Not measured on the real headset: frame rate (with the ghost on it draws him thr
 - `index.html`: the built page, about 5.5 MB, everything inside. **Built, never edited by hand.**
 - `src/vr.js`: the app. `src/panel.js`: draws the panel and finds what a beam points at. `src/moves.js`: the move being edited, with undo. `src/act.js`: head and hands into a body pose. `src/page.html`: the flat page around it.
 - `src/anim.js`, `src/cast.js`: copies from the game (`cast.js` differs in one place: it loads models through `globalThis.MODELS`). Never edit them.
+- `src/dummy.js`: the mannequin, made of simple shapes, with the same answers as `buildHero`. `src/heroes.json`: names of all eight heroes and their moves, for Put into a move (`l4`, the counter some have, is left out because the game's import refuses it).
 - `src/seeds.json`: Guo San's moves only, with names and timing, as the game in `src/game.json` has them. The full file for all eight heroes (150 KB) is `seeds.json` in the posing page artifact.
 - `tools/fromgame.mjs <folder>`: **updates to a newer game.** Give it a folder with the game's `anim.js`, `cast.js`, `data.js`, `poses.js` and `version.js`. It prints what changed. Moves that are not in the game's `poses.js` come from its code; if `view.js` changed how he moves, make them again with `tools/capture.cjs.txt` from the posing page.
-- `build.sh`, `pack.py`: build. `test/`: eleven checks on an emulated Quest 3, run by `npm test` in three groups, about two minutes. `tp.cjs` presses the panel with a real beam.
+- `build.sh`, `pack.py`: build. `test/`: twelve checks on an emulated Quest 3, run by `npm test` in three groups, about two minutes. `tp.cjs` presses the panel with a real beam.
 - `docs/NPCS.md`: every NPC, grouped and ordered for the list, with its model and animation set.
 
 Setup: `npm install && npm run build && npm test`. Needs Playwright with Chromium.
@@ -67,6 +69,8 @@ Database row: collection `poses`, id `<hero>_<move>`, `{hero, move, ready, updat
 - Pose: `{v:1, type:'pose', hero, y, q}`
 - Recording: `{v:1, type:'take', hero, made, frames}`. A frame is 24 numbers: seconds, head position 3 and turn 4, left hand 3 and 4, right hand 3 and 4, left lost, right lost. Meters.
 - Edited move: key `move_guosan_<id>`, `{v:1, type:'move', hero, id, clip}`. One per move, written over at each change.
+- Action: key `action_anyone_<id>`, `{v:1, type:'action', id, clip}`; the clip is a move with `hero:'anyone'`, `name` and `time:{load,hit,can}` in seconds.
+- Move for another hero: key `gift_<hero>_<id>`, `{v:1, type:'move', hero, id, clip, of, name, stamp}`; `of` is the action it came from.
 - Sent back: `{v:1, type:'moves', items:[move, ...]}`
 - Download: `{v:1, type:'saves', items:[{name, ...save}]}`
 
