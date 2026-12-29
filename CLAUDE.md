@@ -21,7 +21,7 @@ VR has to live here because claude.ai pages cannot start VR. Quest Link was trie
 - The owner is a designer, not a programmer. Plain language, short steps, no jargon. Use they/them.
 - **Never say something is live until you have fetched it.** After a push, wait for `https://carrowaycream.github.io/vr-posing/` to match your file byte for byte. Pages took a few minutes at first. An earlier host said "ready" while the site did not exist.
 - Push to `main`; that is the release. No pull requests unless asked.
-- Everything that ships here is downloadable by anyone. The owner agreed to that for the eight heroes. NPC models are not public yet: remind the owner once before the first push that adds them.
+- Everything that ships here is downloadable by anyone. The owner agreed to that for the eight heroes and for the NPC models.
 - Never change the game artifact from here. Changes it needs go to the owner as a note for the game chat.
 - Before updating the posing page, read its live version first. The game chat edits it too (it added `feed.js`).
 - Never overwrite or delete the owner's saved moves without asking.
@@ -43,6 +43,7 @@ All eight heroes with all their moves, editable key by key in VR, and a plain ma
 - Right hand: A snapshot mode on, then a snapshot each press, B play or stop, stick previous or next key, press it to undo. Left hand: X save pose, Y small or life size, stick turns the doll, press it to bring the panel.
 - **The playground.** Load, My actions, New action opens an empty action on the mannequin. An action works like a move (keys, snapshots, undo) and also has a name (keyboard on the panel) and a length. **Show on someone else** (View row) changes who is standing there, not what is edited. **Put into a move** copies its keys into any hero's move and opens it on them; undo gives the old one back. The move keeps its own timing. An action itself never goes to the posing page or the game: neither knows moves that are not a hero's.
 - **Heroes load when picked** (3 to 7 MB each). The mannequin stands in until they arrive, or if they cannot be fetched. Only the current hero stays on the graphics chip. Triangles: 87,000 to 200,000 (Baldo is the heaviest; with the ghost on that is three times over), so ask about the frame rate with him first.
+- **NPCs are for watching** (`src/npcs.js`). Load, NPCs: a group, someone, then what they do. All 58, each with everything the game shows of them, play, stop, scrub, speed. **As in the game** follows the game's own timing (`animate` in its `view.js`: the wind-up lasts as long as the warning, the strike .24 s); **As it was animated** plays the clip itself. The panel says who else shares the animations. It is a third `view`, `'npc'`, next to `'move'` and `'take'`: nothing there touches the move, and A and X are refused with a word why. One NPC at a time is kept on the graphics chip. `tower`, `eagle` and `cannon` have no body to show and are not in the list.
 - Every change to a move saves by itself. A recording can be stopped and scrubbed anywhere, and **Copy this moment** then **Paste pose** puts it in a move.
 - **Batch work** is how the owner means to use it for now: make many moves, **Download a backup** (one file with everything), and open that file in the posing page's import box, or with **Open a backup** in this app on another device. It adds what is missing and asks before replacing. An online database (Firebase) that would do away with all this was offered and is not decided. So the save formats below must stay readable.
 - Loading a saved pose puts it into the current key (undo takes it out).
@@ -53,13 +54,14 @@ Not measured on the real headset: frame rate (with the ghost on it draws him thr
 
 ## Files
 
-- `index.html`: the built page, about 1.1 MB. **Built, never edited by hand.** `assets/`: the hero models, byte for byte the game's own. The page needs a server now; `test/serve.cjs` is one.
+- `index.html`: the built page, about 1.2 MB. **Built, never edited by hand.** `assets/`: the hero and NPC models, byte for byte the game's own. The page needs a server now; `test/serve.cjs` is one.
 - `src/vr.js`: the app. `src/panel.js`: draws the panel and finds what a beam points at. `src/moves.js`: the move being edited, with undo. `src/act.js`: head and hands into a body pose. `src/rules.js`: strike timing, hit area and travel, the same sums as the posing page. `src/floor.js`: what is drawn on the floor. `src/reference.js`: the video screen. `src/page.html`: the flat page around it.
 - `src/anim.js`, `src/cast.js`: copies from the game (`cast.js` differs in one place: it loads models through `globalThis.MODELS`). Never edit them.
 - `src/dummy.js`: the mannequin, made of simple shapes, with the same answers as `buildHero`. `src/heroes.json`: each hero's name, model file and its fingerprint, so a changed model is fetched again.
 - `src/seeds.json`: every hero's starting moves, with names and timing, as the game in `src/game.json` has them. Left out: `l4`, the counter some have, because the game's import refuses it, and Ona's bow shot, which the capture skips.
 - `tools/fromgame.mjs <folder>`: **updates to a newer game.** Give it a folder with the game's `anim.js`, `cast.js`, `data.js`, `poses.js` and `version.js`, and `sim.js` with what it loads: it runs the real rules to measure travel. It prints what changed. Moves that are not in the game's `poses.js` come from its code: when `view.js` or a hero's moves changed, make them again with `tools/capture.cjs.txt` from the posing page and give the result as the second argument. Copy changed models into `assets/` first.
-- `build.sh`, `pack.py`: build. `test/`: twenty-three checks on an emulated Quest 3, run by `npm test` in five groups, about four minutes. `tp.cjs` presses the panel with a real beam.
+- `build.sh`, `pack.py`: build. `test/`: twenty-six checks on an emulated Quest 3, run by `npm test` in seven groups, about five minutes. `tp.cjs` presses the panel with a real beam.
+- `src/npcs.json`: the list, made by `node tools/npcs.mjs <folder with the game's files>` after the models are in `assets/`. Run it again when the game's roster changes; it names anyone missing. Names the game does not have are in that tool.
 - `docs/NPCS.md`: every NPC, grouped and ordered for the list, with its model and animation set.
 
 The flat page says when it was built, so the owner can tell an old copy from a new one.
@@ -92,8 +94,8 @@ What the owner asked for: **a VR overhaul, all NPCs, and their animations, chose
 What they said about the overhaul: a dashboard of controls like the web page, with a picture of the buttons, and everything on it. That is built (see State now). The rest of the list is a proposal they have seen.
 
 1. Done for heroes: **characters as separate files**. NPCs are 0.2 to 0.7 MB and 2,000 to 11,000 triangles.
-2. **A list in VR, and the same one on the flat page.** (VR has it for heroes: Load, who, which move.) Two steps: who, then which animation. Groups: Heroes, then each hero's foes, captains and bosses marked, then allies and mounts, rare, shelf. Order in `docs/NPCS.md`. Pointing and trigger to choose, stick to scroll, last choice remembered.
-3. **Play every animation** of every character on it, with pause, scrub and speed. Do this for all of them before any NPC editing.
+2. Done: **a list in VR**, and the same one on a computer, where the panel is part of the page.
+3. Done: **every animation of every NPC**.
 4. Done: **edit whole moves** on a timeline.
 5. **Recordings into moves** (single moments can be copied already): turn a recording into about 5 to 8 editable keys for a chosen move, and allow trimming the ends.
 6. Done: **send back**. No logins or tokens. Download all stays as the backup.
