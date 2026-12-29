@@ -32,7 +32,7 @@ export function createMoves(changed) { // changed(hero, id, clip) = keep it
     prev() { const i = clip.keys.findLastIndex((k) => k.p < phase - .004); M.go(i < 0 ? clip.keys.length - 1 : i); }, next() { const i = clip.keys.findIndex((k) => k.p > phase + .004); M.go(i < 0 ? 0 : i); },
     scrub(p) { phase = r4(clamp(p, 0, 3)); const i = clip.keys.findIndex((k) => Math.abs(k.p - phase) < .012); if (i >= 0) { key = i; phase = clip.keys[i].p; } else key = Math.max(0, clip.keys.findLastIndex((k) => k.p <= phase)); },
     ensure() { let i = near(); if (i < 0) { i = clip.keys.findIndex((k) => k.p > phase); const s = sample(clip, phase, {}), nx = clip.keys[i]; clip.keys.splice(i, 0, { p: r4(phase), name: 'Key', ease: nx.ease, y: r4(s.y), q: Object.fromEntries(JOINTS.map((j) => [j, s.q[j].toArray().map(r4)])) }); if (nx.ease === 'wham' || nx.ease === 'hold') nx.ease = 'linear'; } key = i; return clip.keys[i]; },
-    write(pose) { Object.assign(clip.keys[key], pose); },
+    write(pose, set = []) { const k = clip.keys[key], off = (j) => Math.abs(k.q[j].reduce((t, v, i) => t + v * pose.q[j][i], 0)) / Math.hypot(...k.q[j]) / Math.hypot(...pose.q[j]) < .99996, /* one degree */ had = k.got || [], got = JOINTS.filter((j) => had.includes(j) || set.includes(j) || off(j) || (j === 'body' && Math.abs(k.y - pose.y) > .002)); Object.assign(k, pose); if (got.length) k.got = got; }, // got: the bones you set in this key, for the markers. Nothing else reads it
     shift(i, p) { clip.keys[i].p = r4(clamp(p, clip.keys[i - 1].p + .02, clip.keys[i + 1].p - .02)); key = i; phase = clip.keys[i].p; },
     drop() { clip.keys.splice(key, 1); M.go(key - 1); },
     loop() { const a = clone(clip.keys[0]), z = clip.keys.at(-1); z.q = a.q; z.y = a.y; M.go(clip.keys.length - 1); },

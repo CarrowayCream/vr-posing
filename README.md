@@ -1,6 +1,6 @@
 # vr-posing
 
-Pose and record a character in VR, in the Quest's own browser.
+Pose a character with the mouse on a computer, or in VR in the Quest's own browser.
 
 `index.html` is the finished page, served by GitHub Pages. It is built from `src/`, so change the source and rebuild:
 

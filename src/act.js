@@ -17,7 +17,7 @@ export function createActor(fig, body, sync) {
     start(f, hold = false) {
       stand(); const p = headOf(f), eye = at('head', V()).y + .16 * 1.12, k = eye / Math.max(.6, p.y), yaw = yawOf(turnOf(f, 4));
       const feet = ['footR', 'footL'].map((n) => { const q = at(n, V()); q.x *= 1.35; q.z += n === 'footL' ? .16 : -.12; return [n, q]; });
-      S = { hold, k, eye, turn: Q().setFromAxisAngle(UP, Math.PI - yaw), x0: p.x, z0: p.z, t: f[0], hip: V(), yaw: 0, spine: at('head', V()).y - at('hips', V()).y, feet, hipY: at('hips', V()).y };
+      S = { hold, wrist: ['L', 'R'].map((s) => turnOf(f, s === 'L' ? 11 : 18)), k, eye, turn: Q().setFromAxisAngle(UP, Math.PI - yaw), x0: p.x, z0: p.z, t: f[0], hip: V(), yaw: 0, spine: at('head', V()).y - at('hips', V()).y, feet, hipY: at('hips', V()).y };
     },
     step(f) {
       const dt = clamp(f[0] - S.t, 0, .1); S.t = f[0]; const room = (p) => V(p.x - S.x0, p.y, p.z - S.z0).applyQuaternion(S.turn).multiplyScalar(S.k);
@@ -33,7 +33,8 @@ export function createActor(fig, body, sync) {
       fig.body.position.y = HIP - drop / 1.12; fig.body.quaternion.setFromAxisAngle(UP, S.yaw); sync();
       const chest = Q().setFromUnitVectors(UP, V(lean.x, up, lean.z).normalize()).multiply(Q().setFromAxisAngle(UP, S.yaw + (hy - S.yaw) * .35 + ahead)); setWorld(fig.torso, chest); setWorld(fig.head, look); sync();
       for (const [n, p] of S.feet) reach(fig, at, sync, n, p);
-      for (const s of 'RL') { if (f[s === 'L' ? 22 : 23] > 1) continue; const pole = V(s === 'R' ? -.55 : .55, -.8, -.35).applyAxisAngle(UP, S.yaw + ahead); reach(fig, at, sync, 'hand' + s, hands[s], pole); }
+      for (const s of 'RL') { if (f[s === 'L' ? 22 : 23] > 1) continue; const pole = V(s === 'R' ? -.55 : .55, -.8, -.35).applyAxisAngle(UP, S.yaw + ahead); reach(fig, at, sync, 'hand' + s, hands[s], pole); if (S.hold) { const i = s === 'L' ? 11 : 18, turned = turnOf(f, i).multiply(S.wrist[s === 'L' ? 0 : 1].clone().invert()); setWorld(fig[s === 'L' ? 'handL' : 'hand'], S.turn.clone().multiply(turned).multiply(S.turn.clone().invert())); } }
+      sync();
       return { hands, lean };
     },
   };
