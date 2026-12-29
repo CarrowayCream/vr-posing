@@ -1,6 +1,6 @@
 // The dashboard that hangs in the room: a drawn board you point at, and beside it a picture of the two controllers.
 // It knows nothing about posing. It gets a list of widgets and says which one a beam is on.
-// widget: { id, x, y, w, h, t: text, on: lit, main, off: greyed out, act(u, v), drag(u, v), end() }   u and v run 0 to 1 inside the widget
+// widget: { id, x, y, w, h, t: text, on: lit, main, off: greyed out, act(u), drag(u), end(), tab, paint }   u runs 0 to 1 across the widget
 import * as THREE from 'three';
 export const W = 1344, H = 1130, SIDE = 704, WIDE = 1.12; // drawing size in pixels, width of the whole thing in meters
 const C = { bg: '#12282c', pane: '#19363b', line: '#42676d', ink: '#f1f5f1', dim: '#b5cbc9', hot: '#ff7a59', pick: '#ffe08a', load: '#3d7f86', rec: '#41666b' }, FONT = '"Segoe UI",Roboto,system-ui,sans-serif', ALL = W + SIDE, U = WIDE / ALL;
@@ -56,7 +56,7 @@ export function createPanel() {
     // draws again only when something changed, and at most eight times a second: sending the picture to the graphics chip is slow
     draw(now, key, make) {
       if (key === drawn || now < next) return; drawn = key; next = now + 120; const x = main.x; x.fillStyle = C.bg; x.fillRect(0, 0, W, H); widgets = make(x, C, font);
-      for (const w of widgets) { if (w.paint) { w.paint(x, w); continue; } if (w.t === undefined) continue; x.globalAlpha = w.off ? .38 : 1; x.fillStyle = w.main ? C.hot : w.on ? C.ink : C.pane; x.strokeStyle = w.main || w.on ? x.fillStyle : C.line; x.lineWidth = 2; x.beginPath(); x.roundRect(w.x, w.y, w.w, w.h, 12); x.fill(); x.stroke(); x.fillStyle = w.main || w.on ? C.bg : C.ink; let s = w.size || 29; font(x, s); x.textBaseline = 'middle'; const left = w.left; x.textAlign = left ? 'left' : 'center'; const L = left ? [w.t] : wrap(x, w.t, w.w - 18); L.forEach((t, i) => x.fillText(t, left ? w.x + 20 : w.x + w.w / 2, w.y + w.h / 2 + (i - (L.length - 1) / 2) * (s + 4) + 1, w.w - (left ? 36 : 14))); x.globalAlpha = 1; }
+      for (const w of widgets) { if (w.paint) { w.paint(x, w); continue; } if (w.t === undefined) continue; x.globalAlpha = w.off ? .38 : 1; x.fillStyle = w.main ? C.hot : w.on ? w.tab ? C.pick : C.ink : w.tab ? C.bg : C.pane; x.strokeStyle = w.main || w.on || w.tab ? x.fillStyle : C.line; x.lineWidth = 2; x.beginPath(); x.roundRect(w.x, w.y, w.w, w.h, 12); x.fill(); x.stroke(); x.fillStyle = w.main || w.on ? C.bg : C.ink; let s = w.size || 29; font(x, s); x.textBaseline = 'middle'; const left = w.left; x.textAlign = left ? 'left' : 'center'; const L = left ? [w.t] : wrap(x, w.t, w.w - 18); L.forEach((t, i) => x.fillText(t, left ? w.x + 20 : w.x + w.w / 2, w.y + w.h / 2 + (i - (L.length - 1) / 2) * (s + 4) + 1, w.w - (left ? 36 : 14))); x.globalAlpha = 1; }
       main.tex.needsUpdate = true;
     },
   };

@@ -18,7 +18,7 @@ export function createMoves(changed) { // changed(hero, id, clip) = keep it
   const keep = (m, c) => { c.updated = Date.now(); of(hero)[m] = c; changed(hero, m, c); }, store = () => { const E = of(hero); keep(id, clip); for (const m in E) if (m !== id && E[m].from === id && relink(E[m])) keep(m, E[m]); };
   const swap = (from, to) => { if (!from.length) return false; to.push([clone(clip), key]); const [c, k] = from.pop(); clip = c; relink(clip); key = clamp(k, 0, clip.keys.length - 1); phase = clip.keys[key].p; store(); return true; };
   const M = {
-    get id() { return id; }, get hero() { return hero; }, get name() { return nameOf(hero, id); }, get clip() { return clip; }, get key() { return key; }, get phase() { return phase; }, set phase(p) { phase = p; }, get timing() { return clip.time ? { ...seedOf(hero, id), ...clip.time } : seedOf(hero, id); }, get undoes() { return P().undo.length; }, get redoes() { return P().redo.length; }, get edited() { return of(hero); }, of, get isAct() { return hero === ANYONE; }, moves: () => Object.keys(SEEDS).flatMap((h) => Object.values(of(h))), acts: () => Object.keys(of(ANYONE)).sort((a, b) => a < b ? 1 : -1),
+    get id() { return id; }, get hero() { return hero; }, get name() { return nameOf(hero, id); }, get clip() { return clip; }, get key() { return key; }, get phase() { return phase; }, set phase(p) { phase = p; }, get timing() { return clip.time ? { ...seedOf(hero, id), ...clip.time } : seedOf(hero, id); }, get seed() { return seedOf(hero, id); }, get undoes() { return P().undo.length; }, get redoes() { return P().redo.length; }, get edited() { return of(hero); }, of, get isAct() { return hero === ANYONE; }, moves: () => Object.keys(SEEDS).flatMap((h) => Object.values(of(h))), acts: () => Object.keys(of(ANYONE)).sort((a, b) => a < b ? 1 : -1),
     make() { const n = M.acts().map((m) => +(/^Action (\d+)$/.exec(of(ANYONE)[m].name)?.[1] || 0)), m = `act${Date.now().toString(36)}`; hero = ANYONE; id = m; clip = { ...fresh(m), name: `Action ${Math.max(0, ...n) + 1}`, time: { load: BLANK.load, hit: BLANK.hit, can: BLANK.can } }; store(); return m; },
     remove(m) { delete of(ANYONE)[m]; delete past[`${ANYONE}_${m}`]; changed(ANYONE, m, null); }, rename(t) { M.mark(); clip.name = t; store(); },
     stretch(k) { const t = clip.time, s = clamp(t.can * k, .2, 8) / t.can; M.mark(); clip.time = { load: r4(t.load * s), hit: r4(t.hit * s), can: r4(t.can * s) }; store(); },
@@ -36,7 +36,8 @@ export function createMoves(changed) { // changed(hero, id, clip) = keep it
     shift(i, p) { clip.keys[i].p = r4(clamp(p, clip.keys[i - 1].p + .02, clip.keys[i + 1].p - .02)); key = i; phase = clip.keys[i].p; },
     drop() { clip.keys.splice(key, 1); M.go(key - 1); },
     loop() { const a = clone(clip.keys[0]), z = clip.keys.at(-1); z.q = a.q; z.y = a.y; M.go(clip.keys.length - 1); },
-    startOver() { const { ready, ...c } = clip; clip = { ...c, ...fresh(id) }; clip.ready = false; relink(clip); M.go(Math.min(key, clip.keys.length - 1)); },
+    follow(m) { clip.from = m || null; const a = m && (of(hero)[m] || seedOf(hero, m)).keys.at(-1), z = clip.keys[0]; if (a) { z.y = a.y; z.q = clone(a.q); } M.go(0); }, // the first key copies the end of another move
+    startOver() { clip = { ...fresh(id), ready: false }; relink(clip); M.go(Math.min(key, clip.keys.length - 1)); },
     original: (o) => sample(seedOf(hero, id), phase, o), sample: (o) => sample(clip, phase, o),
   };
   M.open(id); return M;
