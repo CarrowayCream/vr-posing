@@ -8,5 +8,7 @@ Pose and record a character in VR, in the Quest's own browser.
     npm run build
     npm test
 
+`CLAUDE.md` explains how everything fits together and what comes next. `docs/NPCS.md` lists every NPC.
+
 Tests run on an emulated Quest 3 and need Playwright with Chromium.
 Saved poses stay in the headset's browser until **Download all**.

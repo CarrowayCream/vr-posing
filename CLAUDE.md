@@ -1,0 +1,107 @@
+# VR posing app: handoff
+
+Read this first. Keep it true: when you change how something works, change this file in the same commit. This repository is **public**, so never write in it: the owner's name or email, claude.ai links, session ids, or secrets.
+
+## What this is
+
+A page the owner opens in the Quest 3's own browser to pose game characters by hand and record themselves acting moves out. It serves an arena fighting game made in another Claude chat. Three things work together:
+
+| Piece | Where | Job |
+|---|---|---|
+| **This VR app** | GitHub Pages from `main`, folder `/`: https://carrowaycream.github.io/vr-posing/ | Pose and record in VR |
+| **Posing page** | private claude.ai artifact | Same poses with a mouse: keys, timing, hit areas, travel. Stores finished moves in its database |
+| **The game** | private claude.ai artifact, owned by another chat | Reads finished moves from the posing page |
+
+The links are in the private notes (`tools/VR-NOTES.md` inside the posing page artifact). The owner's first message should give you that artifact's link; ask for it if not.
+
+VR has to live here because claude.ai pages cannot start VR. Quest Link was tried and dropped: it crashed.
+
+## Working rules
+
+- The owner is a designer, not a programmer. Plain language, short steps, no jargon. Use they/them.
+- **Never say something is live until you have fetched it.** After a push, wait for `https://carrowaycream.github.io/vr-posing/` to match your file byte for byte. Pages took a few minutes at first. An earlier host said "ready" while the site did not exist.
+- Push to `main`; that is the release. No pull requests unless asked.
+- Everything that ships here is downloadable by anyone. Only Guo San's model is public so far. Remind the owner once before the first push that adds the other characters.
+- Never change the game artifact from here. Changes it needs go to the owner as a note for the game chat.
+- Before updating the posing page, read its live version first. The game chat edits it too (it added `feed.js`).
+- Never overwrite or delete the owner's saved moves without asking.
+
+## State now
+
+Works, tested on an emulated Quest 3, and the owner confirmed it runs well on the real one:
+- One character (Guo San), all his moves' key poses as starting poses.
+- Trigger: grab dots with both hands. Grip: move, both grips: resize. X saves the pose, Y switches tabletop and life size, right stick changes pose, press it to undo.
+- A records head and hands (3 s countdown, 30 s at most), B plays it back on the doll.
+- Saves stay in the headset browser until **Download all**.
+
+Not measured on the real headset: frame rate, and how well hands and legs follow in recordings. Nobody has given detailed feedback on the feel yet.
+
+## Files
+
+- `index.html`: the built page, about 5.5 MB, everything inside. **Built, never edited by hand.**
+- `src/vr.js`: the app. `src/act.js`: head and hands into a body pose. `src/page.html`: the flat page around it.
+- `src/anim.js`, `src/cast.js`: copies from the game (`cast.js` differs in one place: it loads models through `globalThis.MODELS`). Take newer copies from the game rather than editing them.
+- `src/seeds.json`: Guo San's moves only. The full file for all eight heroes (150 KB) is `seeds.json` in the posing page artifact.
+- `build.sh`, `pack.py`: build. `test/`: six checks on an emulated Quest 3, run together by `npm test`, under a minute.
+- `docs/NPCS.md`: every NPC, grouped and ordered for the list, with its model and animation set.
+
+Setup: `npm install && npm run build && npm test`. Needs Playwright with Chromium.
+
+## Formats that must not break
+
+**Rig.** 13 joints: `body torso head armR elR hand armL elL handL legR knR legL knL`. `hand` is the right hand with the weapon. No fingers, wrists, toes or ankles. `y` is hip height as a share of `HIP` (1.24). `q` is one quaternion `[x,y,z,w]` per joint.
+
+**A move** (posing page and game):
+`{v:1, hero, id, kind, legs, aim, grip, ready, updated, keys:[{p,name,ease,y,q}], area, from, travel}`. `p` runs 0 to 3: 0 to 1 wind-up, 1 to 2 strike, 2 to 3 recovery. `from` is a live link: the first key copies another move's last key.
+Database row: collection `poses`, id `<hero>_<move>`, `{hero, move, ready, updated, game, clip}`, where `clip` is the move as a JSON string.
+
+**VR saves.** IndexedDB `vr-posing-test`, store `saves`. Keep the name or migrate it, or the owner loses their work.
+- Pose: `{v:1, type:'pose', hero, y, q}`
+- Recording: `{v:1, type:'take', hero, made, frames}`. A frame is 24 numbers: seconds, head position 3 and turn 4, left hand 3 and 4, right hand 3 and 4, left lost, right lost. Meters.
+- Download: `{v:1, type:'saves', items:[{name, ...save}]}`
+
+**Internal hero names:** peasant = Guo San, mycenaean = Alektryon, berserker = Ketil (model `hallbjorn`), islander = Maka, knight = Baldo (`baldo`), neanderthal = Argunubo (`arru`), hunter = Ona, soldier = Tully. `hunter` is also an NPC (the great wolf), so never use a bare name as a key across both lists.
+
+## Next version
+
+What the owner asked for: **a VR overhaul, all NPCs, and their animations, chosen from an organized list.** Also already promised: a way to send finished animations back.
+
+They have not said what the overhaul should change. The list below is a proposal. Show it to them in a few lines and ask what felt awkward in the headset before building the controls.
+
+1. **Characters as separate files.** Stop packing models into `index.html`. Put them in `assets/` and load one when it is picked, free the last one. Heroes are 3.3 to 7.4 MB and about 95,000 triangles each; NPCs are 0.2 to 0.7 MB and 2,000 to 11,000.
+2. **A list in VR, and the same one on the flat page.** Two steps: who, then which animation. Groups: Heroes, then each hero's foes, captains and bosses marked, then allies and mounts, rare, shelf. Order in `docs/NPCS.md`. Pointing and trigger to choose, stick to scroll, last choice remembered.
+3. **Play every animation** of every character on it, with pause, scrub and speed. Do this for all of them before any NPC editing.
+4. **Edit whole moves, not single poses:** all keys of a move on a timeline, add, delete, copy, retime, ghost of the previous key.
+5. **Recordings into moves:** turn a recording into about 5 to 8 editable keys for a chosen move, and allow trimming the ends.
+6. **Send back.** **Copy** here puts finished work on the clipboard; **Import** on the posing page pastes it, picks the move and asks before replacing one. Both tabs can be open in the Quest browser. No logins or tokens. Download all stays as the backup.
+7. **NPC editing** (below).
+8. Remove what was only for Quest Link: the connection test, the graphics card line, the Link help text. Keep the "last try" log; it found real problems.
+
+### How NPCs differ from heroes
+
+Read `buildFoe`, `fit` and `fitPerson` in `src/cast.js` first.
+
+- **Heroes** are posed live through the 13 joints. **NPCs** play ready-made clips, baked into a texture at 24 frames a second and drawn as instances. They have no 13-joint figure.
+- **They share animations.** Seven sets cover all of them (`docs/NPCS.md`). The list has to show this, and editing must ask: change it for this one, or for everyone who uses it?
+- **37 people** have their own model (`foe_<kind>.glb`) with the same 16 body parts as the heroes (`SEGS`), plus two for what they hold. The clip is copied onto them from a simple base model. So a 13-joint move should be able to drive them the way `buildHero` drives a hero. **That is a plan, not tested.** Prove it on one (bandit) before promising it.
+- **Animals** (wolf and stag models, 51 and 38 bones) have no human joints. Playing works; posing needs its own handles, and acting them out with your body does not apply. Suggest playing only in this version.
+- **Riders** (`cataphract`, `lancer`, `chariot`) only ever play idle in the game, on a mount drawn separately.
+- `tower`, `eagle` and `cannon` have no posable body.
+- An attack needs its two marks: where the wind-up ends and where the strike ends.
+
+**The game cannot use an edited NPC animation yet.** Its import refuses anyone who is not a hero. So:
+- Do not put NPC moves in the `poses` collection. Use a separate one, for example `npcPoses`, so nothing that works today breaks.
+- The game chat then needs a small change: read those moves and add them as extra rows when a foe is built. Write that up for it, like `HOOK.md` in the posing page did for heroes.
+- Tell the owner plainly that NPC edits will not show in the game until then.
+
+### Getting the models
+
+They are in the game artifact under `assets/`. Reading is limited to 4 MB a call. All `foe_*.glb` and the base models (`lean hooded armored wolf stag`) fit in a few calls. `guosan`, `alektryon` and `tully` fit one at a time. **`hallbjorn` (4.5), `arru` (4.8), `maka` (5.9), `ona` (6.1) and `baldo` (7.4) are too big to read.** Untested ways round it: rebuild them with the game's `tools/hero/*.py.txt` (they start from makehumancommunity/mpfb2 on GitHub) and compare checksums with the artifact's file list, or have the owner download them. Settle this early.
+
+### Done means
+
+- Every character in the list loads and plays each of its animations, checked by a test that walks the whole list.
+- Old saves from the current version still open.
+- Moves survive a round trip: VR, Copy, Import, posing page, unchanged.
+- Loading ten characters in a row does not grow memory.
+- `npm test` passes, the live page matches, and the owner has tried it on the headset. The emulator says nothing about speed or comfort: ask for the frame rate shown in "Last try".
