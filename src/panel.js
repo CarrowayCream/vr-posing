@@ -12,7 +12,7 @@ const sheet = (color, opacity, z, order) => { const m = new THREE.Mesh(new THREE
 // part: [gamepad button number, or 's' for the stick; where it sits on the drawing; name; what it does]
 const PARTS = {
   left: [[5, 12, -62, 'Y', 'Small or life size'], [4, 36, -16, 'X', 'Save this pose'], ['s', -32, -30, 'Stick', 'Turn the doll'], [3, -32, -30, 'Press stick', 'Bring this panel to you'], [0, 0, -128, 'Trigger', 'Press a button here, or grab a dot'], [1, -58, 70, 'Grip', 'Move the doll, or this panel']],
-  right: [[5, -12, -62, 'B', 'Play or stop'], [4, -36, -16, 'A', 'Pose with your own body'], ['s', 32, -30, 'Stick', 'Previous or next key'], [3, 32, -30, 'Press stick', 'Undo'], [0, 0, -128, 'Trigger', 'Press a button here, or grab a dot'], [1, 58, 70, 'Grip', 'Both grips: resize the doll']],
+  right: [[5, -12, -62, 'B', 'Play or stop'], [4, -36, -16, 'A', 'Snapshot mode on. Then: snapshot'], ['s', 32, -30, 'Stick', 'Previous or next key'], [3, 32, -30, 'Press stick', 'Undo'], [0, 0, -128, 'Trigger', 'Press a button here, or grab a dot'], [1, 58, 70, 'Grip', 'Both grips: resize the doll']],
 };
 const BOTH = { x: 32, y: 1040, w: 648, h: 68 };
 const rowAt = (side, i) => ({ x: 236, y: (side === 'left' ? 128 : 604) + i * 70, w: 444, h: 64 });
@@ -30,7 +30,7 @@ function drawControllers(x) {
     for (const [n, px, py, t] of P) if (n === 4 || n === 5) { x.fillStyle = '#26474c'; x.beginPath(); x.arc(cx + px, cy + py, 20, 0, 7); x.fill(); x.fillStyle = C.ink; font(x, 24, 700); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, cx + px, cy + py + 1); }
     P.forEach(([, px, py, t, d], i) => { const r = rowAt(side, i); if (typeof P[i][0] !== 'number' || P[i][0] < 3) { x.fillStyle = C.pick; x.beginPath(); x.arc(cx + px, cy + py, 6, 0, 7); x.fill(); } x.fillStyle = C.pane; x.beginPath(); x.roundRect(r.x, r.y, r.w, r.h, 10); x.fill(); x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = C.pick; font(x, 24, 700); x.fillText(t, r.x + 16, r.y + 19); x.fillStyle = C.ink; font(x, 26, 500); x.fillText(d, r.x + 16, r.y + 46, r.w - 28); });
   }
-  x.fillStyle = C.pane; x.beginPath(); x.roundRect(BOTH.x, BOTH.y, BOTH.w, BOTH.h, 10); x.fill(); x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = C.pick; font(x, 24, 700); x.fillText('Both triggers together', BOTH.x + 16, BOTH.y + 20); x.fillStyle = C.ink; font(x, 26, 500); x.fillText('Snapshot, while posing with your own body', BOTH.x + 16, BOTH.y + 48, BOTH.w - 28);
+  x.fillStyle = C.pane; x.beginPath(); x.roundRect(BOTH.x, BOTH.y, BOTH.w, BOTH.h, 10); x.fill(); x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = C.pick; font(x, 24, 700); x.fillText('In snapshot mode', BOTH.x + 16, BOTH.y + 20); x.fillStyle = C.ink; font(x, 26, 500); x.fillText('Squeezing both triggers also takes the snapshot', BOTH.x + 16, BOTH.y + 48, BOTH.w - 28);
 }
 
 const wrap = (x, t, w) => { const L = ['']; for (const s of t.split(' ')) { const q = L.at(-1) ? `${L.at(-1)} ${s}` : s; if (x.measureText(q).width <= w || !L.at(-1)) L[L.length - 1] = q; else L.push(s); } return L; };
