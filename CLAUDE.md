@@ -36,7 +36,7 @@ One character (Guo San), all nine of his moves, editable key by key in VR. Check
 - Right hand: A record, B play or stop, stick previous or next key, press it to undo. Left hand: X save pose, Y small or life size, stick turns the doll, press it to bring the panel.
 - Every change to a move saves by itself. A recording can be stopped and scrubbed anywhere, and **Copy this moment** then **Paste pose** puts it in a move.
 - Loading a saved pose puts it into the current key (undo takes it out).
-- **Bring in a move** on the flat page takes the posing page's Copy as text. There is no way back yet except Download all: see Send back below.
+- **Bring in a move** on the flat page takes the posing page's Copy as text. **Send back** on the panel, or **Copy my moves** on the flat page, copies every edited move; **Import from VR** on the posing page takes it (or a Download all file). It lists what is new, same or replaced before doing anything, keeps the hit area and travel when VR has none, and can put the replaced ones back. Whether the Quest allows copying from inside VR is not known; if not, the panel says to use the flat page.
 - Not in VR yet, only on the posing page: hit area, travel, choosing which move a first key follows, exact angle sliders. VR keeps those values untouched when a move passes through.
 
 Not measured on the real headset: frame rate (with the ghost on it draws him three times), text size, and how well hands and legs follow in recordings.
@@ -47,7 +47,7 @@ Not measured on the real headset: frame rate (with the ghost on it draws him thr
 - `src/vr.js`: the app. `src/panel.js`: draws the panel and finds what a beam points at. `src/moves.js`: the move being edited, with undo. `src/act.js`: head and hands into a body pose. `src/page.html`: the flat page around it.
 - `src/anim.js`, `src/cast.js`: copies from the game (`cast.js` differs in one place: it loads models through `globalThis.MODELS`). Take newer copies from the game rather than editing them.
 - `src/seeds.json`: Guo San's moves only, with names and timing. The full file for all eight heroes (150 KB) is `seeds.json` in the posing page artifact.
-- `build.sh`, `pack.py`: build. `test/`: ten checks on an emulated Quest 3, run together by `npm test`, about a minute. `tp.cjs` presses the panel with a real beam.
+- `build.sh`, `pack.py`: build. `test/`: ten checks on an emulated Quest 3, run by `npm test` in two halves, just over a minute. `tp.cjs` presses the panel with a real beam.
 - `docs/NPCS.md`: every NPC, grouped and ordered for the list, with its model and animation set.
 
 Setup: `npm install && npm run build && npm test`. Needs Playwright with Chromium.
@@ -64,6 +64,7 @@ Database row: collection `poses`, id `<hero>_<move>`, `{hero, move, ready, updat
 - Pose: `{v:1, type:'pose', hero, y, q}`
 - Recording: `{v:1, type:'take', hero, made, frames}`. A frame is 24 numbers: seconds, head position 3 and turn 4, left hand 3 and 4, right hand 3 and 4, left lost, right lost. Meters.
 - Edited move: key `move_guosan_<id>`, `{v:1, type:'move', hero, id, clip}`. One per move, written over at each change.
+- Sent back: `{v:1, type:'moves', items:[move, ...]}`
 - Download: `{v:1, type:'saves', items:[{name, ...save}]}`
 
 **Internal hero names:** peasant = Guo San, mycenaean = Alektryon, berserker = Ketil (model `hallbjorn`), islander = Maka, knight = Baldo (`baldo`), neanderthal = Argunubo (`arru`), hunter = Ona, soldier = Tully. `hunter` is also an NPC (the great wolf), so never use a bare name as a key across both lists.
@@ -79,7 +80,7 @@ What they said about the overhaul: a dashboard of controls like the web page, wi
 3. **Play every animation** of every character on it, with pause, scrub and speed. Do this for all of them before any NPC editing.
 4. Done: **edit whole moves** on a timeline.
 5. **Recordings into moves** (single moments can be copied already): turn a recording into about 5 to 8 editable keys for a chosen move, and allow trimming the ends.
-6. **Send back.** **Copy** here puts finished work on the clipboard; **Import** on the posing page pastes it, picks the move and asks before replacing one. Both tabs can be open in the Quest browser. No logins or tokens. Download all stays as the backup.
+6. Done: **send back**. No logins or tokens. Download all stays as the backup.
 7. **NPC editing** (below).
 8. Remove what was only for Quest Link: the connection test, the graphics card line, the Link help text. Keep the "last try" log; it found real problems.
 
