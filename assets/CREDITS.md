@@ -1,0 +1,1 @@
+The eight heroes were made for an arena fighting game. Body and face start from the MakeHuman base mesh and targets (github.com/makehumancommunity/mpfb2), CC0. Clothes, hair, armor and weapons are our own.

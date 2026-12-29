@@ -1,4 +1,4 @@
-const {chromium}=require('playwright'),fs=require('fs');const part=process.argv[2],port=process.argv[3],url='file://'+require('path').resolve(__dirname,'../index.html');
+const {chromium}=require('playwright'),fs=require('fs');const part=process.argv[2],port=process.argv[3],url=require('./serve.cjs');
 (async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const c=await b.newContext({viewport:{width:1100,height:760}}),p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>/error|warn/.test(m.type())&&!/GL Driver|GPU stall/.test(m.text())&&console.log('CON',m.text().slice(0,200)));
 if(part!=='nohead'){await p.addInitScript(fs.readFileSync(__dirname+'/../node_modules/iwer/build/iwer.min.js','utf8')+`;{const d=new IWER.XRDevice(IWER.metaQuest3,{stereoEnabled:false});d.installRuntime({forceInstall:true});d.position.set(0,1.65,0);globalThis.dev=d;const c=d.controllers;c.left.position.set(-.25,1.1,-.3);c.right.position.set(.25,1.1,-.3);}`);}
 await p.goto(url);await p.waitForFunction(()=>globalThis.vrtest,null,{timeout:40000});await p.waitForTimeout(300);
