@@ -16,6 +16,26 @@ The links are in the private notes (`tools/VR-NOTES.md` inside the posing page a
 
 VR has to live here because claude.ai pages cannot start VR. Quest Link was tried and dropped: it crashed.
 
+## Start here
+
+For the chat taking over (AFG Poser 3). The app is finished enough to use and matches game **0.29.0** (`src/game.json` says which). Nothing is half done.
+
+1. `npm install`, then read the rest of this file.
+2. **See whether the game moved on.** List the game artifact's files and compare its `version.js` with `src/game.json`. The game chat can be close to a release that is not saved yet, so look again before saying there is nothing new. If it moved, follow **A new game build** below.
+3. Ask how the panel went on the real headset (see the end of State now): that is the biggest unknown.
+
+Open, and the owner's to choose: posing NPCs (try the bandit first, see How NPCs differ), recordings into moves, an online database instead of passing a file, clearing out the Quest Link leftovers.
+
+### A new game build
+
+1. Put **all** the game's files in one folder outside this repository, only fetching what changed by checksum. Copy changed models into `assets/`.
+2. Read what changed in `data.js`, `view.js` and `poses.js`. **New animations hide in new places**: 0.29.0 added kicks in `kicks` and side and back strikes in `ways`, and the updater saw neither. Teach `tools/extra.mjs` about anything like that.
+3. `node tools/capture.cjs <folder> <captured.json>`, then `node tools/fromgame.mjs <folder> <captured.json>`, then `node tools/npcs.mjs <folder>`. Read what they print: changed, new, missing.
+4. `npm run build && npm test`, look at pictures of anything new, push, compare the live page byte for byte.
+5. Bring the posing page along (`data.js`, `seeds.json`, `extra.js`, `VERSION` in `app.js`), or its import refuses the new moves.
+
+The owner's saved moves are never touched by this: an edited move keeps its own keys, only "as the game has it" changes.
+
 ## Working rules
 
 - The owner is a designer, not a programmer. Plain language, short steps, no jargon. Use they/them.
@@ -28,7 +48,7 @@ VR has to live here because claude.ai pages cannot start VR. Quest Link was trie
 
 ## State now
 
-All eight heroes with all their moves, editable key by key in VR, and a plain mannequin for making new actions. Checked on an emulated Quest 3. The owner ran the version before the panel on the real headset and it went well; **the panel has not been tried on the real headset yet**.
+All eight heroes with all their moves, except Ona's bow shot, editable key by key in VR, and a plain mannequin for making new actions. Checked on an emulated Quest 3. The owner ran the version before the panel on the real headset and it went well; **the panel has not been tried on the real headset yet**.
 
 **The panel** is the heart of it. The owner's rule: "if in doubt I go to the UI". So every action must be on the panel, whatever button also does it, and anything new goes there first. Always on it: undo, load, snapshot mode, play, and the timeline. Below that, one tab at a time: Pose, Body (exact angles), Capture, Strike, Travel, Move, View, Video, Save. It can do everything the posing page can. Keep new controls in the tab they belong to, not in the top part. Orange means the strike, or the one button that matters now; yellow the open tab; white what is switched on. A picture of both controllers sits beside it and lights up what is pressed; change it (`PARTS` in `src/panel.js`) whenever a button changes.
 
@@ -43,6 +63,7 @@ All eight heroes with all their moves, editable key by key in VR, and a plain ma
 - Right hand: A snapshot mode on, then a snapshot each press, B play or stop, stick previous or next key, press it to undo. Left hand: X save pose, Y small or life size, stick turns the doll, press it to bring the panel.
 - **The playground.** Load, My actions, New action opens an empty action on the mannequin. An action works like a move (keys, snapshots, undo) and also has a name (keyboard on the panel) and a length. **Show on someone else** (View row) changes who is standing there, not what is edited. **Put into a move** copies its keys into any hero's move and opens it on them; undo gives the old one back. The move keeps its own timing. An action itself never goes to the posing page or the game: neither knows moves that are not a hero's.
 - **Heroes load when picked** (3 to 7 MB each). The mannequin stands in until they arrive, or if they cannot be fetched. Only the current hero stays on the graphics chip. Triangles: 87,000 to 200,000 (Baldo is the heaviest; with the ghost on that is three times over), so ask about the frame rate with him first.
+- **Moves the game cannot try yet** are marked `wait` in `src/seeds.json`: the finishers (`l4`), Guo San's round kick (`h2`) and the one off the wall (`h3`), Alektryon's strikes to the right, left and back (`sideR`, `sideL`, `back`). They are posed, saved and uploaded like any other, but the game's import (`tryout.js`) refuses their ids, so its chat has to build them in. Marking one ready says so. The other heroes' side and back strikes look exactly like strikes they already have, so they are not listed.
 - **NPCs are for watching** (`src/npcs.js`). Load, NPCs: a group, someone, then what they do. All 58, each with everything the game shows of them, play, stop, scrub, speed. **As in the game** follows the game's own timing (`animate` in its `view.js`: the wind-up lasts as long as the warning, the strike .24 s); **As it was animated** plays the clip itself. The panel says who else shares the animations. It is a third `view`, `'npc'`, next to `'move'` and `'take'`: nothing there touches the move, and A and X are refused with a word why. One NPC at a time is kept on the graphics chip. `tower`, `eagle` and `cannon` have no body to show and are not in the list.
 - Every change to a move saves by itself. A recording can be stopped and scrubbed anywhere, and **Copy this moment** then **Paste pose** puts it in a move.
 - **Batch work** is how the owner means to use it for now: make many moves, **Download a backup** (one file with everything), and open that file in the posing page's import box, or with **Open a backup** in this app on another device. It adds what is missing and asks before replacing. An online database (Firebase) that would do away with all this was offered and is not decided. So the save formats below must stay readable.
@@ -58,9 +79,10 @@ Not measured on the real headset: frame rate (with the ghost on it draws him thr
 - `src/vr.js`: the app. `src/panel.js`: draws the panel and finds what a beam points at. `src/moves.js`: the move being edited, with undo. `src/act.js`: head and hands into a body pose. `src/rules.js`: strike timing, hit area and travel, the same sums as the posing page. `src/floor.js`: what is drawn on the floor. `src/reference.js`: the video screen. `src/page.html`: the flat page around it.
 - `src/anim.js`, `src/cast.js`: copies from the game (`cast.js` differs in one place: it loads models through `globalThis.MODELS`). Never edit them.
 - `src/dummy.js`: the mannequin, made of simple shapes, with the same answers as `buildHero`. `src/heroes.json`: each hero's name, model file and its fingerprint, so a changed model is fetched again.
-- `src/seeds.json`: every hero's starting moves, with names and timing, as the game in `src/game.json` has them. Left out: `l4`, the counter some have, because the game's import refuses it, and Ona's bow shot, which the capture skips.
-- `tools/fromgame.mjs <folder>`: **updates to a newer game.** Give it a folder with the game's `anim.js`, `cast.js`, `data.js`, `poses.js` and `version.js`, and `sim.js` with what it loads: it runs the real rules to measure travel. It prints what changed. Moves that are not in the game's `poses.js` come from its code: when `view.js` or a hero's moves changed, make them again with `tools/capture.cjs.txt` from the posing page and give the result as the second argument. Copy changed models into `assets/` first.
-- `build.sh`, `pack.py`: build. `test/`: twenty-six checks on an emulated Quest 3, run by `npm test` in seven groups, about five minutes. `tp.cjs` presses the panel with a real beam.
+- `src/seeds.json`: every hero's starting moves, with names and timing, as the game in `src/game.json` has them. Left out: Ona's bow shot, which the capture skips, and strikes that look just like another one. Big swings have a key or two in the middle: a turn of more than half a circle between two keys goes the wrong way round, which is how Baldo's first strikes and Ketil's finisher looked before 0.29.0.
+- `tools/fromgame.mjs <folder>`: **updates to a newer game.** Give it a folder with the game's `anim.js`, `cast.js`, `data.js`, `poses.js` and `version.js`, and `sim.js` with what it loads: it runs the real rules to measure travel. It prints what changed. Moves that are not in the game's `poses.js` come from its code, through the capture below; give that file as the second argument. Copy changed models into `assets/` first.
+- `tools/capture.cjs <folder> <captured.json>`: runs the game in a browser and takes the poses its code makes, seconds of work. It turns the hips when the game turns the whole figure (the round kick). `tools/extra.mjs`: the moves the game keeps in unusual places.
+- `build.sh`, `pack.py`: build. `test/`: twenty-seven checks on an emulated Quest 3, run by `npm test` in seven groups, about five minutes. `tp.cjs` presses the panel with a real beam.
 - `src/npcs.json`: the list, made by `node tools/npcs.mjs <folder with the game's files>` after the models are in `assets/`. Run it again when the game's roster changes; it names anyone missing. Names the game does not have are in that tool.
 - `docs/NPCS.md`: every NPC, grouped and ordered for the list, with its model and animation set.
 
@@ -88,6 +110,8 @@ Database row: collection `poses`, id `<hero>_<move>`, `{hero, move, ready, updat
 **Internal hero names:** peasant = Guo San, mycenaean = Alektryon, berserker = Ketil (model `hallbjorn`), islander = Maka, knight = Baldo (`baldo`), neanderthal = Argunubo (`arru`), hunter = Ona, soldier = Tully. `hunter` is also an NPC (the great wolf), so never use a bare name as a key across both lists.
 
 ## Next version
+
+This is the list from the second chat, with what is done.
 
 What the owner asked for: **a VR overhaul, all NPCs, and their animations, chosen from an organized list.** Also already promised: a way to send finished animations back.
 

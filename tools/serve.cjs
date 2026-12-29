@@ -1,0 +1,5 @@
+const http=require('http'),fs=require('fs'),path=require('path');
+const mt={'.js':'text/javascript','.html':'text/html','.glb':'model/gltf-binary','.jpg':'image/jpeg','.json':'application/json'};
+exports.serve=(root,patch={})=>new Promise(r=>{const s=http.createServer((q,w)=>{const u=q.url.split('?')[0],f=path.join(root,u==='/'?'index.html':u);if(!fs.existsSync(f)){w.writeHead(404);return w.end();}
+ let d=fs.readFileSync(f);const k=u.slice(1);if(patch[k])d=patch[k](d.toString());w.writeHead(200,{'content-type':mt[path.extname(f)]||'text/plain'});w.end(d);});s.listen(0,()=>r({s,url:`http://localhost:${s.address().port}/`}));});
+exports.cdn=async(ctx)=>{await ctx.route('https://cdn.jsdelivr.net/npm/three@0.180.0/**',(r)=>{const p=path.join(__dirname,'../node_modules/three',new URL(r.request().url()).pathname.split('three@0.180.0/')[1]);r.fulfill({body:fs.readFileSync(p),contentType:'text/javascript'});});await ctx.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));};

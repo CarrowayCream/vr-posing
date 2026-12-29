@@ -1,0 +1,31 @@
+// Runs the game in a browser and takes the poses its code makes, for every move of every hero:
+//   node tools/capture.cjs <folder with ALL the game's files, assets too> <captured.json>
+// Then give captured.json to tools/fromgame.mjs. Under a minute. It lists which moves only look like another strike and are left out.
+const {chromium}=require('playwright'),{serve,cdn}=require('./serve.cjs'),fs=require('fs'),path=require('path'),[dir,file]=process.argv.slice(2).map(f=>path.resolve(f));
+(async()=>{const {extras}=await import('./extra.mjs');const {s,url}=await serve(dir,{'view.js':(t)=>{const o=t.replace('  function render(s, al, dt, fxDt) {','  globalThis.__pose = (s) => { pdt = 1 / 60; api.menu = false; rideY = 0; pose(s, 0, 0, 0, 1); return fig; }; globalThis.__fit = (h) => { };\n  function render(s, al, dt, fxDt) {');if(o===t)throw 'patch';return o;},'poses.js':()=>'export const CLIPS = {};'});
+const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']}),c=await b.newContext({viewport:{width:640,height:400}});await cdn(c);const p=await c.newPage();p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto(url);await p.waitForFunction(()=>window.game&&globalThis.__pose,null,{timeout:60000});
+console.log(await p.evaluate(()=>String(game.begin).slice(0,400)));
+const out=await p.evaluate(async(src)=>{const extras=(0,eval)('('+src+')');const {sample}=await import('./anim.js'),{FIGHTERS}=await import('./data.js'),{createSim}=await import('./sim.js');const J=['body','torso','head','armR','elR','hand','armL','elL','handL','legR','knR','legL','knL'],res={},r=(v)=>+v.toFixed(4);
+ window.requestAnimationFrame=()=>0;await new Promise(r=>setTimeout(r,200));
+ for(const h of Object.keys(FIGHTERS)){const F=FIGHTERS[h];if(F.locked)continue;let s;try{s=createSim(1,h);if(s.fighter!==h)s=createSim(h,1);}catch(e){try{s=createSim(h,1)}catch(e2){return 'createSim '+createSim.toString().slice(0,300)}}
+  if(s.fighter!==h)return 'sig '+createSim.toString().slice(0,300);s.mode='play';const p=s.p;
+  const snap=(o)=>{Object.assign(p,{vx:0,vz:0,gt:.5,gr:true,st:'idle',t:0,move:null,comboT:0,mvSp:1,pt:0,hold:false,kick:2,fired:false,a:0,y:0},o);s.time=0;let f;for(let i=0;i<250;i++)f=__pose(s);f.g.updateMatrixWorld(true);const Q=Object.fromEntries(J.map(k=>[k,f[k].quaternion.clone()]));Q.body.premultiply(f.g.quaternion);/* some moves turn the whole figure: a clip has only the hips for that */return{y:r(f.body.position.y/1.24),q:Object.fromEntries(J.map(k=>[k,Q[k].toArray().map(r)]))};};
+  const diff=(a,b,ks)=>Math.max(...ks.map(k=>Math.max(...a.q[k].map((v,i)=>Math.abs(v-b.q[k][i])))));
+  const guard=snap({comboT:1}),idle=snap({}),clips={};
+  const mvs={};for(const [k,v] of Object.entries(F)){if(k==='L2')continue;for(const m of Array.isArray(v)?v:[v])if(m&&typeof m==='object'&&m.hit&&m.can&&m.id)mvs[m.id]??=m;}
+  for(const m of extras(F))mvs[m.id]=m;
+  for(const m of Object.values(mvs)){if(m.draw)continue;const L=m.load??(m.hit>.12?m.hit*.6:0),at=(t,o={})=>snap({st:'atk',move:m.was?{...m,id:m.was}:m,t,comboT:1,...(m.id==='a'||m.hop?{gr:false}:{}),...o}),fol=Math.min(.1,(m.can-m.hit)*.6);const hit=at(m.hit);
+   if(m.was){const w=at(L),J2=J,twin=Object.keys(clips).find(k=>clips[k].kind==='atk'&&k!=='h'&&k!=='a'&&Math.max(diff(hit,clips[k].keys[2],J2),diff(w,clips[k].keys[1],J2),Math.abs(hit.y-clips[k].keys[2].y))<.02);if(twin){(res.twins??=[]).push(`${h} ${m.id} = ${twin}`);continue;}}
+   clips[m.id]={kind:'atk',pose:m.pose||'',load:L,hit:m.hit,can:m.can,name:m.name||'',legs:diff(hit,at(m.hit,{vz:11}),['legR','legL'])>.03?1:0,aim:diff(hit,at(m.hit,{pt:.4}),['hand'])>.05?1:0,keys:[{p:0,name:'Ready',ease:'smooth',...guard},{p:1,name:'Wind-up',ease:'out',...at(L)},{p:2,name:'Hit',ease:'wham',...hit},{p:r(2+fol/(m.can-m.hit)),name:'Follow-through',ease:'out',...at(m.hit+fol)},{p:3,name:'Recover',ease:'smooth',...guard}]};}
+  // between two keys a clip takes the short way round, and a big swing goes the long way: add keys in the middle until it follows the game
+  for(const m of Object.values(mvs)){const c=clips[m.id];if(!c||m.draw)continue;const L=c.load,sn=(t)=>snap({st:'atk',move:m.was?{...m,id:m.was}:m,t,comboT:1,...(m.id==='a'||m.hop?{gr:false}:{})}),T=[...Array(13)].map((_,i)=>{const p=1+(i+1)/14;return{p,g:sn(L+(p-1)*(c.hit-L))}});
+   for(let n=0;n<4;n++){let w=0,at=null;for(const x of T){const s=sample(c,x.p,{});for(const j of J){const d=Math.abs(x.g.q[j].reduce((n,v,i)=>n+v*s.q[j].toArray()[i],0)),a=2*Math.acos(Math.min(1,d))*57.3;if(a>w){w=a;at=x;}}}if(w<25||c.keys.some(k=>Math.abs(k.p-at.p)<.03))break;const i=c.keys.findIndex(k=>k.p>at.p);c.keys.splice(i,0,{p:r(at.p),name:'Middle',ease:'linear',...at.g});if(c.keys[i+1].ease==='wham')c.keys[i+1].ease='linear';}}
+  const pw=F.parry.win+F.parry.rec;clips.parry={kind:'parry',name:F.parry.name,load:pw/3,hit:pw*2/3,can:pw,legs:0,aim:0,keys:[{p:0,name:'Start',ease:'smooth',...guard},{p:r(Math.min(1,.1/pw*3)),name:'Meet it',ease:'out',...snap({st:'parry',t:.1})},{p:3,name:'End',ease:'smooth',...snap({st:'parry',t:pw})}]};
+  const dt=F.dash.time;clips.dash={kind:'dash',name:F.dash.name,load:dt/3,hit:dt*2/3,can:dt,legs:0,aim:0,keys:[0,.33,.67,1].map((u,i)=>({p:r(u*3),name:['Start','Early','Late','End'][i],ease:'linear',...snap({st:'dash',t:u*dt,vx:0,vz:20})}))};
+  for(const [k,g,n] of [['guard',guard,'Fighting stance'],['idle',idle,'Standing around']])clips[k]={kind:k,name:n,load:.6,hit:1.2,can:1.8,legs:0,aim:0,keys:[{p:0,name:'Rest',ease:'smooth',...g},{p:1.5,name:'Breath',ease:'smooth',...structuredClone(g)},{p:3,name:'Rest again',ease:'smooth',...structuredClone(g)}]};
+  res[h]=clips;}
+ return res;},extras.toString());
+const twins=out.twins;delete out.twins;console.log('looks the same as another strike:',twins);
+if(typeof out==='string'){console.log(out);}else{fs.writeFileSync(file,'{\n'+Object.entries(out).map(([h,c])=>JSON.stringify(h)+':{\n'+Object.entries(c).map(([k,v])=>JSON.stringify(k)+':'+JSON.stringify(v)).join(',\n')+'}').join(',\n')+'\n}');for(const h in out)console.log(h,Object.entries(out[h]).map(([k,v])=>`${k}:${v.pose||''}${v.legs?' legs':''}${v.aim?' aim':''}`).join(' | '));}
+await b.close();s.close();})().catch(e=>{console.log(e);process.exit(1)});
