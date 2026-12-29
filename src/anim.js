@@ -64,7 +64,7 @@ export function createPoser(clips) {
       const c = pick(s), clip = c && c[0], quick = !clip || clip.kind === 'atk' || clip.kind === 'parry' || clip.kind === 'dash';
       if (clip) { phase = toPhase(c[1], c[2]); sample(clip, phase, pose); if (last && last !== clip) held = { w: 1, q: Object.fromEntries(JOINTS.map((j) => [j, f[j].userData.shown?.clone() || f[j].quaternion.clone()])), y: f.body.userData.shownY ?? base.y }; last = clip; }
       w = clamp(w + (clip ? 1 : -1) * dt / (clip ? quick ? .05 : .2 : .14), 0, 1); if (held.w > 0) held.w = Math.max(0, held.w - dt / .06); if (w <= 0) { last = null; held.w = 0; }
-      this.grip = w > .5 && last?.grip != null ? last.grip : null; const walk = last?.legs && s.p.gr && Math.hypot(s.p.vx, s.p.vz) > 1.3;
+      this.grip = w > .5 && last?.grip != null ? last.grip : null; const walk = last?.legs && !(s.p.st === 'atk' && s.p.move?.lunge) && s.p.gr && Math.hypot(s.p.vx, s.p.vz) > 1.3;
       if (w > 0 && last) { const e = w * w * (3 - 2 * w); for (const j of JOINTS) { if (walk && (j.startsWith('leg') || j.startsWith('kn'))) continue; q.copy(pose.q[j]); if (j === 'hand' && last.aim) q.premultiply(off.setFromAxisAngle(X, -s.p.pt)); if (held.w > 0) q.slerp(held.q[j], held.w); f[j].quaternion.slerp(q, e); } const y = pose.y * HIP + (held.w > 0 ? (held.y - pose.y * HIP) * held.w : 0); f.body.position.y += (y - f.body.position.y) * e; }
       for (const j of JOINTS) (f[j].userData.shown ||= Q()).copy(f[j].quaternion); f.body.userData.shownY = f.body.position.y;
     },

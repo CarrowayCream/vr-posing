@@ -13,16 +13,19 @@ export function createActor(fig, body, sync) {
   const stand = () => { for (const j of ['body', 'torso', 'head', 'armR', 'elR', 'hand', 'armL', 'elL', 'handL', 'legR', 'knR', 'legL', 'knL']) fig[j].quaternion.identity(); fig.body.position.y = HIP; sync(); };
   return {
     // the first frame decides which way is forward, how tall you are, and where the middle is
-    start(f) {
+    // hold: for posing. A lean stays for as long as you hold it; without it the hips drift under the head, which suits movement
+    start(f, hold = false) {
       stand(); const p = headOf(f), eye = at('head', V()).y + .16 * 1.12, k = eye / Math.max(.6, p.y), yaw = yawOf(turnOf(f, 4));
       const feet = ['footR', 'footL'].map((n) => { const q = at(n, V()); q.x *= 1.35; q.z += n === 'footL' ? .16 : -.12; return [n, q]; });
-      S = { k, eye, turn: Q().setFromAxisAngle(UP, Math.PI - yaw), x0: p.x, z0: p.z, t: f[0], hip: V(), yaw: 0, spine: at('head', V()).y - at('hips', V()).y, feet, hipY: at('hips', V()).y };
+      S = { hold, k, eye, turn: Q().setFromAxisAngle(UP, Math.PI - yaw), x0: p.x, z0: p.z, t: f[0], hip: V(), yaw: 0, spine: at('head', V()).y - at('hips', V()).y, feet, hipY: at('hips', V()).y };
     },
     step(f) {
       const dt = clamp(f[0] - S.t, 0, .1); S.t = f[0]; const room = (p) => V(p.x - S.x0, p.y, p.z - S.z0).applyQuaternion(S.turn).multiplyScalar(S.k);
       const head = room(headOf(f)), back = S.turn.clone().invert(), look = S.turn.clone().multiply(turnOf(f, 4)).multiply(back.clone()), face = V(0, 0, 1).applyQuaternion(look), hy = Math.atan2(face.x, face.z);
       // guess: the hips drift after the head, so a quick move is a lean and a slow one is a step
-      const flat = V(head.x, 0, head.z); S.hip.lerp(flat, 1 - Math.exp(-dt / .7)); const lean = flat.sub(S.hip); lean.clampLength(0, S.spine * .75);
+      const flat = V(head.x, 0, head.z); if (S.hold) { // leaning lowers the head, so how low it is says how far a lean can reach; anything beyond that was a step
+        const low = clamp(S.eye - head.y, .012, S.spine * .9), most = Math.sqrt(S.spine ** 2 - (S.spine - low) ** 2), off = flat.clone().sub(S.hip), far = off.length(); if (far > most) S.hip.addScaledVector(off, 1 - most / far);
+      } else S.hip.lerp(flat, 1 - Math.exp(-dt / .7)); const lean = flat.sub(S.hip); lean.clampLength(0, S.spine * .75);
       const hands = { R: room(handOf(f, 'R')).sub(S.hip), L: room(handOf(f, 'L')).sub(S.hip) };
       const fwd = V(Math.sin(hy), 0, Math.cos(hy)), ahead = clamp((hands.R.dot(fwd) - hands.L.dot(fwd)) * .38, -.75, .75); // the hand in front brings its shoulder with it
       S.yaw += Math.atan2(Math.sin(hy * .6 - S.yaw), Math.cos(hy * .6 - S.yaw)) * (1 - Math.exp(-dt / .18));

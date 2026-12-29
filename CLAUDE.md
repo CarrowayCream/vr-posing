@@ -30,10 +30,12 @@ VR has to live here because claude.ai pages cannot start VR. Quest Link was trie
 
 One character (Guo San), all nine of his moves, editable key by key in VR. Checked on an emulated Quest 3. The owner ran the version before the panel on the real headset and it went well; **the panel has not been tried on the real headset yet**.
 
-**The panel** is the heart of it. The owner's rule: "if in doubt I go to the UI". So every action must be on the panel, whatever button also does it, and anything new goes there first. It mirrors the posing page: load, play and stop, speed, record, timeline with draggable keys, copy, paste, add, delete, pose tools, undo, views, ghost, mark ready. A picture of both controllers sits beside it and lights up what is pressed; change it (`PARTS` in `src/panel.js`) whenever a button changes.
+**The panel** is the heart of it. The owner's rule: "if in doubt I go to the UI". So every action must be on the panel, whatever button also does it, and anything new goes there first. It mirrors the posing page: load, play and stop, speed (full is the game's own 80%), record, timeline with draggable keys, copy, paste, add, delete, pose tools, undo, views, ghost, mark ready. A picture of both controllers sits beside it and lights up what is pressed; change it (`PARTS` in `src/panel.js`) whenever a button changes.
 
 - Trigger: press the panel, or grab a dot (a dot within reach wins). Grip: move the doll, or the panel when pointing at it; both grips resize the doll.
-- Right hand: A record, B play or stop, stick previous or next key, press it to undo. Left hand: X save pose, Y small or life size, stick turns the doll, press it to bring the panel.
+- **Posing with your own body** is how the owner makes keys. A (or **Pose with my body**) starts it: 3 seconds standing straight, then he copies you, turned the same way as you. **Both triggers together** put your upper body and arms into the current key, taken from 60 ms before the squeeze because squeezing shakes the hands. His legs, hips and wrists stay as the key has them; **His legs** on the panel makes them a guess from yours instead. **Snapshot in 3 seconds** needs no buttons. In this mode grips do not drag anything and a single trigger still presses the panel.
+- When the owner says "record me" they mean those snapshots. Recording a whole movement is still there, on the panel only (**Record a movement**); A stops it.
+- Right hand: A pose with your own body, B play or stop, stick previous or next key, press it to undo. Left hand: X save pose, Y small or life size, stick turns the doll, press it to bring the panel.
 - Every change to a move saves by itself. A recording can be stopped and scrubbed anywhere, and **Copy this moment** then **Paste pose** puts it in a move.
 - Loading a saved pose puts it into the current key (undo takes it out).
 - **Bring in a move** on the flat page takes the posing page's Copy as text. **Send back** on the panel, or **Copy my moves** on the flat page, copies every edited move; **Import from VR** on the posing page takes it (or a Download all file). It lists what is new, same or replaced before doing anything, keeps the hit area and travel when VR has none, and can put the replaced ones back. Whether the Quest allows copying from inside VR is not known; if not, the panel says to use the flat page.
@@ -45,9 +47,10 @@ Not measured on the real headset: frame rate (with the ghost on it draws him thr
 
 - `index.html`: the built page, about 5.5 MB, everything inside. **Built, never edited by hand.**
 - `src/vr.js`: the app. `src/panel.js`: draws the panel and finds what a beam points at. `src/moves.js`: the move being edited, with undo. `src/act.js`: head and hands into a body pose. `src/page.html`: the flat page around it.
-- `src/anim.js`, `src/cast.js`: copies from the game (`cast.js` differs in one place: it loads models through `globalThis.MODELS`). Take newer copies from the game rather than editing them.
-- `src/seeds.json`: Guo San's moves only, with names and timing. The full file for all eight heroes (150 KB) is `seeds.json` in the posing page artifact.
-- `build.sh`, `pack.py`: build. `test/`: ten checks on an emulated Quest 3, run by `npm test` in two halves, just over a minute. `tp.cjs` presses the panel with a real beam.
+- `src/anim.js`, `src/cast.js`: copies from the game (`cast.js` differs in one place: it loads models through `globalThis.MODELS`). Never edit them.
+- `src/seeds.json`: Guo San's moves only, with names and timing, as the game in `src/game.json` has them. The full file for all eight heroes (150 KB) is `seeds.json` in the posing page artifact.
+- `tools/fromgame.mjs <folder>`: **updates to a newer game.** Give it a folder with the game's `anim.js`, `cast.js`, `data.js`, `poses.js` and `version.js`. It prints what changed. Moves that are not in the game's `poses.js` come from its code; if `view.js` changed how he moves, make them again with `tools/capture.cjs.txt` from the posing page.
+- `build.sh`, `pack.py`: build. `test/`: eleven checks on an emulated Quest 3, run by `npm test` in three groups, about two minutes. `tp.cjs` presses the panel with a real beam.
 - `docs/NPCS.md`: every NPC, grouped and ordered for the list, with its model and animation set.
 
 Setup: `npm install && npm run build && npm test`. Needs Playwright with Chromium.

@@ -2,7 +2,7 @@
 // It knows nothing about posing. It gets a list of widgets and says which one a beam is on.
 // widget: { id, x, y, w, h, t: text, on: lit, main, off: greyed out, act(u, v), drag(u, v), end() }   u and v run 0 to 1 inside the widget
 import * as THREE from 'three';
-export const W = 1344, H = 1060, SIDE = 704, WIDE = 1.12; // drawing size in pixels, width of the whole thing in meters
+export const W = 1344, H = 1130, SIDE = 704, WIDE = 1.12; // drawing size in pixels, width of the whole thing in meters
 const C = { bg: '#12282c', pane: '#19363b', line: '#42676d', ink: '#f1f5f1', dim: '#b5cbc9', hot: '#ff7a59', pick: '#ffe08a', load: '#3d7f86', rec: '#41666b' }, FONT = '"Segoe UI",Roboto,system-ui,sans-serif', ALL = W + SIDE, U = WIDE / ALL;
 const font = (x, size, w = 600) => { x.font = `${w} ${size}px ${FONT}`; };
 const board = (w, h, left) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; const m = new THREE.Mesh(new THREE.PlaneGeometry(w * U, h * U), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, transparent: true })); m.renderOrder = 60; /* after the grab dots, which would shine through */ m.position.x = (left + w / 2 - ALL / 2) * U; return { cv, x: cv.getContext('2d'), tex, m }; };
@@ -12,8 +12,9 @@ const sheet = (color, opacity, z, order) => { const m = new THREE.Mesh(new THREE
 // part: [gamepad button number, or 's' for the stick; where it sits on the drawing; name; what it does]
 const PARTS = {
   left: [[5, 12, -62, 'Y', 'Small or life size'], [4, 36, -16, 'X', 'Save this pose'], ['s', -32, -30, 'Stick', 'Turn the doll'], [3, -32, -30, 'Press stick', 'Bring this panel to you'], [0, 0, -128, 'Trigger', 'Press a button here, or grab a dot'], [1, -58, 70, 'Grip', 'Move the doll, or this panel']],
-  right: [[5, -12, -62, 'B', 'Play or stop'], [4, -36, -16, 'A', 'Record yourself, or stop'], ['s', 32, -30, 'Stick', 'Previous or next key'], [3, 32, -30, 'Press stick', 'Undo'], [0, 0, -128, 'Trigger', 'Press a button here, or grab a dot'], [1, 58, 70, 'Grip', 'Both grips: resize the doll']],
+  right: [[5, -12, -62, 'B', 'Play or stop'], [4, -36, -16, 'A', 'Pose with your own body'], ['s', 32, -30, 'Stick', 'Previous or next key'], [3, 32, -30, 'Press stick', 'Undo'], [0, 0, -128, 'Trigger', 'Press a button here, or grab a dot'], [1, 58, 70, 'Grip', 'Both grips: resize the doll']],
 };
+const BOTH = { x: 32, y: 1040, w: 648, h: 68 };
 const rowAt = (side, i) => ({ x: 236, y: (side === 'left' ? 128 : 604) + i * 70, w: 444, h: 64 });
 function drawControllers(x) {
   x.fillStyle = C.bg; x.fillRect(0, 0, SIDE, H); x.fillStyle = C.line; x.fillRect(0, 0, 3, H);
@@ -29,7 +30,7 @@ function drawControllers(x) {
     for (const [n, px, py, t] of P) if (n === 4 || n === 5) { x.fillStyle = '#26474c'; x.beginPath(); x.arc(cx + px, cy + py, 20, 0, 7); x.fill(); x.fillStyle = C.ink; font(x, 24, 700); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, cx + px, cy + py + 1); }
     P.forEach(([, px, py, t, d], i) => { const r = rowAt(side, i); if (typeof P[i][0] !== 'number' || P[i][0] < 3) { x.fillStyle = C.pick; x.beginPath(); x.arc(cx + px, cy + py, 6, 0, 7); x.fill(); } x.fillStyle = C.pane; x.beginPath(); x.roundRect(r.x, r.y, r.w, r.h, 10); x.fill(); x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = C.pick; font(x, 24, 700); x.fillText(t, r.x + 16, r.y + 19); x.fillStyle = C.ink; font(x, 26, 500); x.fillText(d, r.x + 16, r.y + 46, r.w - 28); });
   }
-  x.fillStyle = C.dim; font(x, 26, 500); x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.fillText('What you press lights up here.', 32, H - 14);
+  x.fillStyle = C.pane; x.beginPath(); x.roundRect(BOTH.x, BOTH.y, BOTH.w, BOTH.h, 10); x.fill(); x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = C.pick; font(x, 24, 700); x.fillText('Both triggers together', BOTH.x + 16, BOTH.y + 20); x.fillStyle = C.ink; font(x, 26, 500); x.fillText('Snapshot, while posing with your own body', BOTH.x + 16, BOTH.y + 48, BOTH.w - 28);
 }
 
 const wrap = (x, t, w) => { const L = ['']; for (const s of t.split(' ')) { const q = L.at(-1) ? `${L.at(-1)} ${s}` : s; if (x.measureText(q).width <= w || !L.at(-1)) L[L.length - 1] = q; else L.push(s); } return L; };
@@ -40,6 +41,7 @@ export function createPanel() {
   const put = (m, x, y, w, h) => { m.scale.set(w * U, h * U, 1); m.position.x = (x + w / 2 - ALL / 2) * U; m.position.y = (H / 2 - y - h / 2) * U; };
   const hover = [0, 1].map(() => sheet(0xffffff, .2, .001, 61)), head = sheet(0xffffff, 1, .0015, 62), spots = [0, 1].map(() => { const m = sheet(0xffe08a, 1, .002, 63); m.geometry = new THREE.CircleGeometry(.5, 20); m.scale.setScalar(.012); return m; }); g.add(...hover, head, ...spots);
   const lit = {}; for (const s of ['left', 'right']) PARTS[s].forEach(([n], i) => { const m = sheet(0xffe08a, .38, .001, 61), r = rowAt(s, i); put(m, W + r.x, r.y, r.w, r.h); lit[s + n] = m; g.add(m); });
+  { const m = sheet(0xffe08a, .38, .001, 61); put(m, W + BOTH.x, BOTH.y, BOTH.w, BOTH.h); lit.both0 = m; g.add(m); }
   const plane = new THREE.Plane(), n = new THREE.Vector3(), p0 = new THREE.Vector3(), ray = new THREE.Ray(), hit = new THREE.Vector3(); let widgets = [], drawn = '', next = 0;
   return {
     g, get widgets() { return widgets; },
