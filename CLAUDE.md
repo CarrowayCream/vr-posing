@@ -28,21 +28,26 @@ VR has to live here because claude.ai pages cannot start VR. Quest Link was trie
 
 ## State now
 
-Works, tested on an emulated Quest 3, and the owner confirmed it runs well on the real one:
-- One character (Guo San), all his moves' key poses as starting poses.
-- Trigger: grab dots with both hands. Grip: move, both grips: resize. X saves the pose, Y switches tabletop and life size, right stick changes pose, press it to undo.
-- A records head and hands (3 s countdown, 30 s at most), B plays it back on the doll.
-- Saves stay in the headset browser until **Download all**.
+One character (Guo San), all nine of his moves, editable key by key in VR. Checked on an emulated Quest 3. The owner ran the version before the panel on the real headset and it went well; **the panel has not been tried on the real headset yet**.
 
-Not measured on the real headset: frame rate, and how well hands and legs follow in recordings. Nobody has given detailed feedback on the feel yet.
+**The panel** is the heart of it. The owner's rule: "if in doubt I go to the UI". So every action must be on the panel, whatever button also does it, and anything new goes there first. It mirrors the posing page: load, play and stop, speed, record, timeline with draggable keys, copy, paste, add, delete, pose tools, undo, views, ghost, mark ready. A picture of both controllers sits beside it and lights up what is pressed; change it (`PARTS` in `src/panel.js`) whenever a button changes.
+
+- Trigger: press the panel, or grab a dot (a dot within reach wins). Grip: move the doll, or the panel when pointing at it; both grips resize the doll.
+- Right hand: A record, B play or stop, stick previous or next key, press it to undo. Left hand: X save pose, Y small or life size, stick turns the doll, press it to bring the panel.
+- Every change to a move saves by itself. A recording can be stopped and scrubbed anywhere, and **Copy this moment** then **Paste pose** puts it in a move.
+- Loading a saved pose puts it into the current key (undo takes it out).
+- **Bring in a move** on the flat page takes the posing page's Copy as text. There is no way back yet except Download all: see Send back below.
+- Not in VR yet, only on the posing page: hit area, travel, choosing which move a first key follows, exact angle sliders. VR keeps those values untouched when a move passes through.
+
+Not measured on the real headset: frame rate (with the ghost on it draws him three times), text size, and how well hands and legs follow in recordings.
 
 ## Files
 
 - `index.html`: the built page, about 5.5 MB, everything inside. **Built, never edited by hand.**
-- `src/vr.js`: the app. `src/act.js`: head and hands into a body pose. `src/page.html`: the flat page around it.
+- `src/vr.js`: the app. `src/panel.js`: draws the panel and finds what a beam points at. `src/moves.js`: the move being edited, with undo. `src/act.js`: head and hands into a body pose. `src/page.html`: the flat page around it.
 - `src/anim.js`, `src/cast.js`: copies from the game (`cast.js` differs in one place: it loads models through `globalThis.MODELS`). Take newer copies from the game rather than editing them.
-- `src/seeds.json`: Guo San's moves only. The full file for all eight heroes (150 KB) is `seeds.json` in the posing page artifact.
-- `build.sh`, `pack.py`: build. `test/`: six checks on an emulated Quest 3, run together by `npm test`, under a minute.
+- `src/seeds.json`: Guo San's moves only, with names and timing. The full file for all eight heroes (150 KB) is `seeds.json` in the posing page artifact.
+- `build.sh`, `pack.py`: build. `test/`: ten checks on an emulated Quest 3, run together by `npm test`, about a minute. `tp.cjs` presses the panel with a real beam.
 - `docs/NPCS.md`: every NPC, grouped and ordered for the list, with its model and animation set.
 
 Setup: `npm install && npm run build && npm test`. Needs Playwright with Chromium.
@@ -58,6 +63,7 @@ Database row: collection `poses`, id `<hero>_<move>`, `{hero, move, ready, updat
 **VR saves.** IndexedDB `vr-posing-test`, store `saves`. Keep the name or migrate it, or the owner loses their work.
 - Pose: `{v:1, type:'pose', hero, y, q}`
 - Recording: `{v:1, type:'take', hero, made, frames}`. A frame is 24 numbers: seconds, head position 3 and turn 4, left hand 3 and 4, right hand 3 and 4, left lost, right lost. Meters.
+- Edited move: key `move_guosan_<id>`, `{v:1, type:'move', hero, id, clip}`. One per move, written over at each change.
 - Download: `{v:1, type:'saves', items:[{name, ...save}]}`
 
 **Internal hero names:** peasant = Guo San, mycenaean = Alektryon, berserker = Ketil (model `hallbjorn`), islander = Maka, knight = Baldo (`baldo`), neanderthal = Argunubo (`arru`), hunter = Ona, soldier = Tully. `hunter` is also an NPC (the great wolf), so never use a bare name as a key across both lists.
@@ -66,13 +72,13 @@ Database row: collection `poses`, id `<hero>_<move>`, `{hero, move, ready, updat
 
 What the owner asked for: **a VR overhaul, all NPCs, and their animations, chosen from an organized list.** Also already promised: a way to send finished animations back.
 
-They have not said what the overhaul should change. The list below is a proposal. Show it to them in a few lines and ask what felt awkward in the headset before building the controls.
+What they said about the overhaul: a dashboard of controls like the web page, with a picture of the buttons, and everything on it. That is built (see State now). The rest of the list is a proposal they have seen.
 
 1. **Characters as separate files.** Stop packing models into `index.html`. Put them in `assets/` and load one when it is picked, free the last one. Heroes are 3.3 to 7.4 MB and about 95,000 triangles each; NPCs are 0.2 to 0.7 MB and 2,000 to 11,000.
 2. **A list in VR, and the same one on the flat page.** Two steps: who, then which animation. Groups: Heroes, then each hero's foes, captains and bosses marked, then allies and mounts, rare, shelf. Order in `docs/NPCS.md`. Pointing and trigger to choose, stick to scroll, last choice remembered.
 3. **Play every animation** of every character on it, with pause, scrub and speed. Do this for all of them before any NPC editing.
-4. **Edit whole moves, not single poses:** all keys of a move on a timeline, add, delete, copy, retime, ghost of the previous key.
-5. **Recordings into moves:** turn a recording into about 5 to 8 editable keys for a chosen move, and allow trimming the ends.
+4. Done: **edit whole moves** on a timeline.
+5. **Recordings into moves** (single moments can be copied already): turn a recording into about 5 to 8 editable keys for a chosen move, and allow trimming the ends.
 6. **Send back.** **Copy** here puts finished work on the clipboard; **Import** on the posing page pastes it, picks the move and asks before replacing one. Both tabs can be open in the Quest browser. No logins or tokens. Download all stays as the backup.
 7. **NPC editing** (below).
 8. Remove what was only for Quest Link: the connection test, the graphics card line, the Link help text. Keep the "last try" log; it found real problems.
